@@ -1,6 +1,6 @@
 {
-  "candidate": "codex0",
-  "generator": "_samples/codex0/candidate/phase1_planner.js",
+  "candidate": "codex_roboticist",
+  "generator": "_samples/codex_roboticist/candidate/phase1_planner.js",
   "scenarios": {
     "01_warmup": {
       "steps": [
@@ -1382,7 +1382,7 @@
           "type": "grip_open"
         }
       ],
-      "notes": "planning_api_v2 intent compile (testability); completed 08_dense with joint-space safety checks; re-solved with planning_api_v2"
+      "notes": "completed 08_dense with joint-space safety checks; verified: 10/10 parts, 0 violations"
     },
     "09_precedence_wall": {
       "steps": [

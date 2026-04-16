@@ -568,8 +568,8 @@ export {
 function main() {
   const idx = loadJson("scenarios/index.json");
   const bundle = {
-    candidate: "codex0",
-    generator: "_samples/codex0/candidate/phase1_planner.js",
+    candidate: "codex_roboticist",
+    generator: "_samples/codex_roboticist/candidate/phase1_planner.js",
     scenarios: {}
   };
 

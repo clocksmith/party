@@ -1,23 +1,25 @@
 # Planning API v2
 
-Canonical axis: diagnosability/testability.
+Chosen family: `obstacle_routing`.
 
-The v1 API makes safety a post-hoc concern: callers emit steps and only learn
-whether the sequence is unsafe after the simulator rejects it. This v2 makes
-`dryRun` a first-class operation on an intent planner:
+The browser entrypoint is `index.js`. It exports:
 
 ```js
-const routine = plan(scene, { axis: "testability" })
-  .placeAll({ refuseUnsafe: true, dryRun: true })
-  .build();
+export const family = "obstacle_routing";
+
+export function plan(scene, context) {
+  return { steps: [/* Robot API wire steps */] };
+}
 ```
 
-Minimal implementation shipped here:
+Axis of improvement: robustness under obstacle variation while preserving the
+small five-step Robot API wire format.
 
-- `index.js` exposes the intent surface and a tiny compiler.
-- `dryRun.js` wraps the simulator result into a unit-test-friendly shape.
-- `dryRun_test.js` is a co-located smoke test for the introspection contract.
+The implementation recomputes IK targets, joint-space transitions, carry
+collision checks, and a bounded bidirectional RRT route for each scene variant.
+It does not import Node APIs and does not load precomputed routines. If the
+simulator asks for a non-`obstacle_routing` family, it throws a clear error
+instead of pretending to support that family.
 
-Concrete prediction if extended beyond the timebox: adding a safe-prefix return
-mode such as `refuseUnsafe: "prefix"` should touch the compiler and dry-run
-result shape, not every scene callsite.
+`dryRun.js` and `dryRun_test.js` are optional local smoke-test helpers; the
+reviewed contract is the browser-runnable `index.js`.

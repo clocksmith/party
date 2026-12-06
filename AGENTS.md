@@ -25,9 +25,12 @@ This file adds repository-specific guidance; standalone checkouts use it directl
 ### Development
 ```bash
 npm install
-npm test                        # Run tests
+npm run test:unit               # Run unit tests without the device suite
 node test/system/test-run.js    # Mock hardware tests
 ```
+
+`npm test` also runs `test:devices`. Use the [device validation skill](skills/party-device-validation/SKILL.md)
+when deciding whether the device fixtures can run in the current environment.
 
 ## Intent-First Operations
 

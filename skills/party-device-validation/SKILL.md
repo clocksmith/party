@@ -25,7 +25,9 @@ description: Validate a prepared Party laser or DMX change against a named fixtu
 
 3. Capture the exact mock frames and confirm every channel and amplitude against the
    fixture profile.
-4. Run `npm run test:devices` only when its fixtures are safe for the current context.
+4. `npm test` includes `npm run test:devices`. Use the unit and mock commands
+   above for routine checks. Run the device suite only after confirming how its
+   fixtures select a transport and which devices they can reach.
 5. If real hardware was explicitly requested, confirm controls again, exercise the
    smallest bounded output, stop output, and record the observed device response.
 

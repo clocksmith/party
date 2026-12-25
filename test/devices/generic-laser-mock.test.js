@@ -287,7 +287,7 @@ async function main() {
         console.log('Options:');
         console.log('  --help, -h     Show this help message');
         console.log('  --mock         Use mock interface (no hardware required)');
-        console.log('  --live         Use real hardware interface');
+        console.log('  --live         Use a real serial port; also needs --hardware');
         console.log('  --channels     Show channel mapping only');
         console.log('  --safety       Run only safety tests');
         console.log('  --patterns     Run only pattern tests');
@@ -298,6 +298,10 @@ async function main() {
 
     // Default to mock mode for safety
     const useMock = !args.includes('--live');
+    if (!useMock && !args.includes('--hardware')) {
+        console.error('--live drives a real laser. Pass --hardware as well to run it.');
+        process.exit(2);
+    }
     const suite = new LaserTestSuite(useMock);
 
     try {

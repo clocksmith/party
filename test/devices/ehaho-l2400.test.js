@@ -1,5 +1,7 @@
 #!/usr/bin/env node
 
+import { realpathSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 import { DMXController, DMXSerialInterface } from '../../laser/dmx.js';
 import { ProfileBasedDeviceControl } from '../../laser/dmx-profile-based-control.js';
 import { DeviceProfileManager } from '../../laser/dmx-device-control.js';
@@ -403,7 +405,7 @@ async function main() {
     await test.run();
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) {
+if (process.argv[1] && realpathSync(process.argv[1]) === fileURLToPath(import.meta.url)) {
     main().catch(error => {
         console.error(chalk.red('Fatal error:'), error);
         process.exit(1);

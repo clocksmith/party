@@ -252,10 +252,7 @@ The validator checks:
 
 ### Automated Validation
 
-Profiles are validated automatically when:
-- Loading in the profile manager
-- Used in device control
-- Committed to version control (if CI configured)
+`npm test` validates every profile in this folder, and CI runs it on each push. Loading a profile does not validate it, so check your own profile by hand before you use it.
 
 ## Common Profile Patterns
 

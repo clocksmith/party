@@ -200,16 +200,7 @@ export class ProfileValidator {
                     continue;
                 }
                 
-                const channelDef = profile.channels[channelName];
-                
-                // Validate value based on channel type
-                if (typeof value === 'object' && 'value' in value) {
-                    // Extended format with mode
-                    this.validateChannelValue(channelName, channelDef, value.value, `Preset ${presetName}`);
-                } else {
-                    // Simple value
-                    this.validateChannelValue(channelName, channelDef, value, `Preset ${presetName}`);
-                }
+                this.validateChannelValue(channelName, profile.channels[channelName], value, `Preset ${presetName}`);
             }
         }
     }
@@ -218,6 +209,17 @@ export class ProfileValidator {
      * Validate a channel value
      */
     validateChannelValue(channelName, channelDef, value, context) {
+        // Presets and macros may both write { value, mode }. The device control uses the mode first,
+        // and sends 0 for a mode that an enum channel does not define.
+        if (value && typeof value === 'object' && 'value' in value) {
+            const { mode } = value;
+            if (channelDef.type === 'enum' && typeof mode === 'string'
+                && !Object.hasOwn(channelDef.values ?? {}, mode.toLowerCase().replace(/\s+/g, '_'))) {
+                this.errors.push(`${context}: channel '${channelName}' has no mode '${mode}'`);
+            }
+            value = value.value;
+        }
+
         if (typeof value !== 'number') {
             this.errors.push(`${context}: channel '${channelName}' value must be a number`);
             return;

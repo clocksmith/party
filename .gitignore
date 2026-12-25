@@ -3,3 +3,6 @@ standard_takehome/_private/
 
 # Installed from package-lock.json with npm ci
 /node_modules/
+
+# macOS Finder metadata
+.DS_Store

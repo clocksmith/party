@@ -13,6 +13,7 @@ const DMX_BAUD_RATE = 250000;
 const DMX_DATA_BITS = 8;
 const DMX_STOP_BITS = 2;
 const DMX_PARITY = 'none';
+const BLACKOUT_RETRY_MS = 1000; // how long disconnect() keeps trying to send the blackout frame
 const DMX_START_CODE = 0x00;
 const DMX_MAX_CHANNELS = 512;
 
@@ -364,21 +365,31 @@ class DMXController extends EventEmitter {
         }
     }
 
-    /** Disconnects the underlying serial interface and stops refresh. */
+    /**
+     * Stops refresh, sends an all-zero frame and disconnects.
+     * @returns {Promise<boolean>} Whether the all-zero frame was written. When it is false after a
+     *   requested blackout, the fixture may still hold its last frame.
+     */
     async disconnect(sendBlackout = true) {
         this.stopRefreshLoop();
+        let blackoutSent = false;
         if (sendBlackout && this.serialInterface.isConnected()) {
             this._log('Sending final blackout frame...', 'info');
-            try {
-                // Send one last frame with all zeros for the managed universe
-                const blackoutData = Buffer.alloc(this.universeSize);
-                await this.serialInterface.sendRawDmxFrame(blackoutData);
+            const blackoutData = Buffer.alloc(this.universeSize);
+            // The interface skips a frame while an earlier one is still going out, so try again.
+            const deadline = Date.now() + BLACKOUT_RETRY_MS;
+            do {
+                try {
+                    blackoutSent = await this.serialInterface.sendRawDmxFrame(blackoutData);
+                } catch (blackoutError) {
+                    this._log(`Error sending blackout frame: ${blackoutError.message}`, 'warn');
+                }
                 await sleep(this.refreshRateMs);
-            } catch (blackoutError) {
-                this._log(`Error sending blackout frame: ${blackoutError.message}`, 'warn');
-            }
+            } while (!blackoutSent && this.serialInterface.isConnected() && Date.now() < deadline);
+            if (!blackoutSent) this._log('The blackout frame was not sent. The fixture may still be on.', 'error');
         }
         await this.serialInterface.disconnect();
+        return blackoutSent;
     }
 
     /** @returns {boolean} Current connection state. */

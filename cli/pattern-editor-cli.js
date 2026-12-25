@@ -241,8 +241,8 @@ Q: Quit`
      */
     setupKeyHandlers() {
         // Quit
-        this.screen.key(['q', 'C-c'], () => {
-            this.cleanup();
+        this.screen.key(['q', 'C-c'], async () => {
+            await this.cleanup();
             process.exit(0);
         });
         
@@ -899,7 +899,7 @@ Q: Quit`
      */
     async cleanup() {
         if (this.animator) {
-            this.animator.stop();
+            this.animator.emergencyStop();
         }
         
         this.logger.info('Pattern Editor closing');

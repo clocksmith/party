@@ -330,13 +330,14 @@ export class ProfileBasedDeviceControl extends EventEmitter {
     
     /**
      * Disconnect from DMX
+     * @returns {Promise<boolean>} Whether the final all-zero frame was written
      */
     async disconnect(sendBlackout = true) {
         this.logger.info(`Disconnecting device: ${this.profile.name}`);
         if (sendBlackout) {
             this.blackout();
         }
-        await this.dmxController.disconnect();
+        return this.dmxController.disconnect(sendBlackout);
     }
     
     /**

@@ -13,6 +13,8 @@ import blessed from 'blessed';
 import contrib from 'blessed-contrib';
 import fs from 'fs/promises';
 import path from 'path';
+import { realpathSync } from 'fs';
+import { fileURLToPath } from 'url';
 
 import { DMXSerialInterface, DMXController } from '../laser/dmx.js';
 import { MockSerialPort, DMXTestHarness } from '../laser/dmx-mock.js';
@@ -29,8 +31,12 @@ const logger = new DMXLogger({
     logFilePath: './dmx-cli.log'
 });
 
-class DMXCLIApplication {
+// The application that may hold an open laser, for the signal handlers below.
+let activeApp = null;
+
+export class DMXCLIApplication {
     constructor() {
+        activeApp = this;
         this.serialInterface = null;
         this.dmxController = null;
         this.laserDevice = null;
@@ -42,6 +48,8 @@ class DMXCLIApplication {
         this.discoveredPatterns = new Map();
         this.screen = null;
         this.connectionTimeoutMs = 8000;
+        this.shutdownTimeoutMs = 3000;
+        this.quitting = null;
     }
     
     /**
@@ -52,8 +60,9 @@ class DMXCLIApplication {
         const nonInteractive = options.nonInteractive || false;
         const configFile = options.configFile || './dmx-config.json';
         
-        // Try to load saved config in non-interactive mode
-        if (nonInteractive && await this.loadSavedConfig(configFile)) {
+        // A saved config is used only when the person named neither a profile nor a port, so it can
+        // never replace the device they asked for.
+        if (nonInteractive && !options.profile && !options.port && await this.loadSavedConfig(configFile)) {
             return true;
         }
         
@@ -157,7 +166,12 @@ class DMXCLIApplication {
                 }
 
                 if (nonInteractive) {
-                    // In non-interactive mode, use first available port
+                    // Guessing between ports could light the wrong fixture.
+                    if (ports.length > 1) {
+                        console.log(chalk.red('More than one serial port found. Name one with --port:'));
+                        ports.forEach((port) => console.log(`  ${port.path}`));
+                        return false;
+                    }
                     selectedPort = ports[0];
                     logger.info(`Auto-selected port: ${selectedPort.path}`);
                     console.log(chalk.yellow('\n🔌 Auto-selected port: ') + chalk.green(selectedPort.path));
@@ -326,7 +340,7 @@ class DMXCLIApplication {
             
             for (let value = config.minValue; value <= config.maxValue; value += config.stepSize) {
                 // Set channel value
-                await this.dmxController.updateChannel(channelDef.channel, value);
+                await this.setFixtureChannel(channelDef.channel, value);
                 
                 // Optional dwell time
                 if (config.dwellTime > 0) {
@@ -477,7 +491,7 @@ class DMXCLIApplication {
             const patternName = patternList.items[index].content;
             const pattern = this.currentProfile.patterns[patternName];
             if (pattern) {
-                await this.dmxController.updateChannel(
+                await this.setFixtureChannel(
                     this.currentProfile.channels.pattern1.channel,
                     pattern.value
                 );
@@ -486,10 +500,7 @@ class DMXCLIApplication {
         });
         
         // Keyboard shortcuts
-        this.screen.key(['q', 'C-c'], () => {
-            this.screen.destroy();
-            process.exit(0);
-        });
+        this.bindQuitKeys(this.screen);
         
         this.screen.key('b', async () => {
             await this.laserDevice.blackout();
@@ -518,6 +529,11 @@ class DMXCLIApplication {
         this.startMonitoring(logBox);
     }
     
+    /** Set one of the fixture's own channels (1 = its first), at the address the fixture is set to. */
+    setFixtureChannel(channel, value) {
+        return this.dmxController.updateChannel(this.laserDevice.startAddress + channel - 1, value);
+    }
+
     /**
      * Apply a preset configuration
      */
@@ -531,7 +547,7 @@ class DMXCLIApplication {
         for (const [channelName, value] of Object.entries(preset.channels)) {
             const channelDef = this.currentProfile.channels[channelName];
             if (channelDef) {
-                await this.dmxController.updateChannel(channelDef.channel, value);
+                await this.setFixtureChannel(channelDef.channel, value);
             }
         }
         
@@ -545,22 +561,22 @@ class DMXCLIApplication {
         const sequences = [
             { name: 'Blackout', action: () => this.laserDevice.blackout() },
             { name: 'Red Circle', action: () => {
-                this.dmxController.updateChannel(8, 255);  // Red
-                this.dmxController.updateChannel(2, 10);   // Circle pattern
+                this.setFixtureChannel(8, 255);  // Red
+                this.setFixtureChannel(2, 10);   // Circle pattern
             }},
             { name: 'Green Square', action: () => {
-                this.dmxController.updateChannel(8, 0);    // Red off
-                this.dmxController.updateChannel(9, 255);  // Green
-                this.dmxController.updateChannel(2, 20);   // Square pattern
+                this.setFixtureChannel(8, 0);    // Red off
+                this.setFixtureChannel(9, 255);  // Green
+                this.setFixtureChannel(2, 20);   // Square pattern
             }},
             { name: 'Blue Wave', action: () => {
-                this.dmxController.updateChannel(9, 0);    // Green off
-                this.dmxController.updateChannel(10, 255); // Blue
-                this.dmxController.updateChannel(2, 80);   // Wave pattern
+                this.setFixtureChannel(9, 0);    // Green off
+                this.setFixtureChannel(10, 255); // Blue
+                this.setFixtureChannel(2, 80);   // Wave pattern
             }},
             { name: 'Rainbow Strobe', action: () => {
-                this.dmxController.updateChannel(30, 200); // Color change
-                this.dmxController.updateChannel(31, 150); // Strobe
+                this.setFixtureChannel(30, 200); // Color change
+                this.setFixtureChannel(31, 150); // Strobe
             }}
         ];
         
@@ -793,11 +809,24 @@ class DMXCLIApplication {
         }
     }
 
+    /**
+     * Turn the laser off, disconnect and close the screen.
+     * @returns {Promise<boolean>} Whether the all-zero frame was written
+     */
     async cleanup() {
-        if (this.laserDevice) {
-            await this.laserDevice.blackout();
-            await this.laserDevice.disconnect();
-            this.laserDevice = null;
+        const device = this.laserDevice;
+        this.laserDevice = null;
+        let blackoutSent = false;
+        if (device) {
+            try {
+                blackoutSent = await this.withTimeout(
+                    device.disconnect(),
+                    this.shutdownTimeoutMs,
+                    'Timed out sending the blackout frame'
+                );
+            } catch (error) {
+                logger.error('Shutdown failed', { error: error.message });
+            }
         }
         if (this.screen) {
             this.screen.destroy();
@@ -806,6 +835,29 @@ class DMXCLIApplication {
         this.dmxController = null;
         this.serialInterface = null;
         this.isConnected = false;
+        return blackoutSent;
+    }
+
+    bindQuitKeys(screen) {
+        screen.key(['q', 'C-c'], () => this.quit());
+    }
+
+    /**
+     * The only way out of a running command: blackout first, then exit. Repeated calls share one
+     * shutdown. Exits 1 if the laser was connected and the blackout frame could not be sent.
+     */
+    quit(code = 0, exit = process.exit) {
+        this.quitting ??= (async () => {
+            const wasConnected = this.isConnected;
+            const blackoutSent = await this.cleanup();
+            if (wasConnected && !blackoutSent) {
+                console.error(chalk.red.bold('BLACKOUT NOT SENT. The laser may still be on: switch off its power.'));
+                exit(1);
+            } else {
+                exit(code);
+            }
+        })();
+        return this.quitting;
     }
 }
 
@@ -950,10 +1002,20 @@ program
         }
     });
 
-program.parse();
+const leave = (code) => (activeApp ? activeApp.quit(code) : process.exit(code));
 
-// Handle cleanup on exit
-process.on('SIGINT', async () => {
-    console.log(chalk.yellow('\nShutting down...'));
-    process.exit(0);
-});
+// Importing this file, as the tests do, runs no command.
+if (process.argv[1] && realpathSync(process.argv[1]) === fileURLToPath(import.meta.url)) {
+    for (const signal of ['SIGINT', 'SIGTERM', 'SIGHUP']) {
+        process.on(signal, () => {
+            console.log(chalk.yellow('\nShutting down...'));
+            leave(0);
+        });
+    }
+    // An error must not leave the laser on its last frame either. Rejections arrive here too.
+    process.on('uncaughtException', (error) => {
+        console.error(error);
+        leave(1);
+    });
+    program.parse();
+}

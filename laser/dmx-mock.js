@@ -6,7 +6,7 @@
 import { EventEmitter } from 'events';
 import { Buffer } from 'buffer';
 
-// DMX Protocol Constants (centralized)
+/** DMX protocol constants. */
 export const DMX_CONSTANTS = {
     BAUD_RATE: 250000,
     DATA_BITS: 8,

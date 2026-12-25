@@ -8,6 +8,9 @@ import path from 'path';
 import chalk from 'chalk';
 import { DMXLogger, LogLevel } from './dmx-logger.js';
 
+/**
+ * Checks a device profile and collects its errors and warnings.
+ */
 export class ProfileValidator {
     constructor(options = {}) {
         this.logger = new DMXLogger({

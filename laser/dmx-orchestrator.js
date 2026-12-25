@@ -890,14 +890,18 @@ export class DMXOrchestrator extends EventEmitter {
     }
 }
 
-// Factory function for quick setup
+/**
+ * Creates an orchestrator and initializes it.
+ * @param {Object} [options] - Passed to DMXOrchestrator.
+ * @returns {Promise<DMXOrchestrator>} The initialized orchestrator.
+ */
 export async function createDMXOrchestrator(options = {}) {
     const orchestrator = new DMXOrchestrator(options);
     await orchestrator.init();
     return orchestrator;
 }
 
-// Backward compatibility alias
+/** The earlier name of createDMXOrchestrator. */
 export const createDMXAPI = createDMXOrchestrator;
 
 export default DMXOrchestrator;

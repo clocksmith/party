@@ -6,6 +6,9 @@
 import fs from 'fs/promises';
 import path from 'path';
 
+/**
+ * Log levels, from the most severe to the most detailed.
+ */
 export const LogLevel = {
     ERROR: 0,
     WARN: 1,
@@ -14,6 +17,9 @@ export const LogLevel = {
     TRACE: 4
 };
 
+/**
+ * Writes log lines at or below a level to the console and, when enabled, to a file.
+ */
 export class DMXLogger {
     constructor(options = {}) {
         this.moduleName = options.moduleName || 'DMX';
@@ -179,6 +185,11 @@ export class DMXLogger {
 // Singleton instance for global logging
 let globalLogger = null;
 
+/**
+ * Returns the shared logger, creating it on the first call.
+ * @param {Object} [options] - Logger options; used only by the call that creates it.
+ * @returns {DMXLogger} The shared logger.
+ */
 export function getGlobalLogger(options = {}) {
     if (!globalLogger) {
         globalLogger = new DMXLogger({

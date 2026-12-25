@@ -34,6 +34,9 @@ const logger = new DMXLogger({
 // The application that may hold an open laser, for the signal handlers below.
 let activeApp = null;
 
+/**
+ * The DMX command line: reads options, connects to a device and runs the interactive prompt.
+ */
 export class DMXCLIApplication {
     constructor() {
         activeApp = this;

@@ -427,6 +427,7 @@ async function main() {
         console.log('Usage: node test/devices/generic-laser.test.js [options]\n');
         console.log('Options:');
         console.log('  --help, -h       Show this help message');
+        console.log('  --hardware       Required to open a serial port and drive a real laser');
         console.log('  --list-ports     List detected serial devices and exit');
         console.log('  --port=PATH      Override serial port (default auto-detected FTDI path)');
         console.log('  --profile=PATH   Override profile path (default generic laser profile)');
@@ -442,6 +443,13 @@ async function main() {
     if (args.includes('--list-ports')) {
         await listAvailablePorts();
         process.exit(0);
+    }
+
+    // AGENTS.md: test with mock hardware first; a real device needs an explicit request.
+    if (!args.includes('--hardware')) {
+        console.error('This suite drives a real laser. Pass --hardware to run it, or use');
+        console.error('  node test/devices/generic-laser-mock.test.js --mock');
+        process.exit(2);
     }
 
     if (args.includes('--safety')) {

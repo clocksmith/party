@@ -230,7 +230,7 @@ Profiles live in `device-profiles/` and describe how channels map to functions.
 | `npm run test:ehaho`                                     | Ehaho L2400 regression using the mock serial |
 | `npm run test:ehaho:hardware -- --port=/dev/ttyUSB0`     | Ehaho L2400 hardware validation              |
 | `node test/devices/ehaho-l2400.test.js --list-ports`     | Enumerate serial ports prior to testing      |
-| `node test/devices/generic-laser.test.js --full`         | Generic profile hardware suite               |
+| `node test/devices/generic-laser.test.js --hardware --full` | Generic profile hardware suite            |
 | `node test/devices/generic-laser.test.js --help`         | View options such as `--port` and `--safety` |
 | `node test/devices/generic-laser-mock.test.js --mock`    | Generic profile regression without hardware  |
 
@@ -325,7 +325,7 @@ node test/devices/generic-laser-mock.test.js]
     C -- Yes --> E[Run
 npm run test:ehaho:hardware]
     E --> F[Run
-node test/devices/generic-laser.test.js --full]
+node test/devices/generic-laser.test.js --hardware --full]
     D --> G[Review logs]
     F --> G
     G --> H[Iterate or deploy]

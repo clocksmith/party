@@ -80,7 +80,7 @@ npm run test:ehaho
 npm run test:ehaho:hardware -- --port=/dev/ttyUSB0
 
 # Generic laser tests
-node test/devices/generic-laser.test.js --port=/dev/ttyUSB0 --full
+node test/devices/generic-laser.test.js --hardware --port=/dev/ttyUSB0 --full
 ```
 
 ### Test Frameworks

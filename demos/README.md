@@ -231,37 +231,10 @@ Most demos require:
 - Correct DMX address configured
 - Serial port access permissions
 
-### Common Options
+### Options
 
-```bash
-# Specify serial port
---port /dev/ttyUSB0
-
-# Set DMX start address
---address 1
-
-# Use mock interface (no hardware)
---mock
-
-# Set duration
---duration 30000
-
-# Verbose logging
---verbose
-```
-
-### Safety Options
-
-```bash
-# Low intensity mode
---safe
-
-# Dry run (no DMX output)
---dry-run
-
-# Emergency stop timeout
---timeout 5000
-```
+The demos read no command-line options. There is no mock, dry-run or low-intensity mode: running a demo opens
+the serial port and sends DMX. To try code without hardware, run `npm test`, which uses the mock port.
 
 ## Modifying Demos
 
@@ -290,7 +263,7 @@ const DWELL_TIME = 500;  // Longer observation time
 
 1. Check serial port path: `ls /dev/tty*`
 2. Verify permissions: `ls -l /dev/ttyUSB0`
-3. Test with mock: `--mock`
+3. Run the mock tests: `npm test`
 4. Check other software using port
 
 ### No Visual Output

@@ -152,26 +152,6 @@ describe('Ehaho L2400', () => {
 });
 ```
 
-## Test Coverage
-
-### Current Coverage
-
-Core modules have comprehensive test coverage:
-- DMX Controller: 90%+
-- Device Profiles: 85%+
-- Mock Hardware: 95%+
-- Pattern Animator: 70%+
-
-### Running Coverage
-
-```bash
-# Generate coverage report
-npm run test:coverage
-
-# View HTML report
-open coverage/index.html
-```
-
 ## Mock vs Hardware Testing
 
 ### Mock Testing
@@ -287,7 +267,7 @@ DMX_LOG_LEVEL=debug npm test
 
 ```bash
 # Run specific test file
-node --inspect-brk test/unit/dmx.test.js
+npx mocha --inspect-brk test/dmx.test.js
 
 # Use .only to focus on one test
 it.only('should do something', () => {

@@ -131,7 +131,6 @@ If no port is supplied, the control command auto-selects the first detected devi
 
 ```bash
 npm start                 # Launch control panel
-npm run demo              # Legacy demo sequence
 npm test                  # Run unit + device tests
 npm run test:ehaho        # Ehaho L2400 regression using mock serial port
 npm run test:ehaho:hardware -- --port=/dev/tty.usbserial-XXXX  # Ehaho hardware validation

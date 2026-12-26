@@ -116,17 +116,6 @@ pandoc FUTURE-DEVELOPMENT.md -o FUTURE-DEVELOPMENT.html
 cat docs/QUICK-REFERENCE.md | less
 ```
 
-### Generating API Docs
-
-For automated API documentation from code comments:
-
-```bash
-# Using JSDoc (if configured)
-npm run docs:generate
-
-# Output to docs/api/
-```
-
 ## Documentation Roadmap
 
 Planned documentation additions:
